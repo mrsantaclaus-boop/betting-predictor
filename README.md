@@ -8,21 +8,21 @@ Live: https://betting-predictor-i9rt.onrender.com (Render free tier: the first l
 
 ## What it covers
 
-**Competitions:** Serie A, La Liga, Champions League, Europa League, Conference League, UEFA Super Cup, World Cup and its qualifiers, Brasileirao.
+**Competitions:** Serie A, Premier League, La Liga, Champions League, Europa League, Conference League, UEFA Super Cup, World Cup and its qualifiers.
 (Serie B is not offered: football-data.org does not cover it.)
 
 **Markets predicted for each match:** 1X2, Over/Under 2.5 and 3.5 goals, BTTS, corners, yellow cards, red card, most likely scorelines.
 
 **Tabs:** Fixtures, Predictions, Standings (with last-5 form), Value Bets, Edge (the ledger: does the model earn its keep?).
 
-**Odds:** value bets compare the model with bookmaker odds from The Odds API. Odds are switched off for competitions where credits are scarce (`ODDS_DISABLED_CODES`, default: La Liga, Brasileirao, World Cup qualifiers); predictions work without them.
+**Odds:** value bets compare the model with bookmaker odds from The Odds API. Odds are switched off for competitions where credits are scarce (`ODDS_DISABLED_CODES`, default: La Liga, Brasileirao, World Cup qualifiers); predictions work without them. When credits run short they go, in order, to Serie A, Champions League, Premier League, Europa League and Conference League; lower competitions pause until there is room.
 
 ---
 
 ## How a prediction is made
 
 1. Data for the match: fixtures, standings and form from football-data.org; xG (proxy from shots on target), corners and cards from ESPN match summaries; H2H and news as context.
-2. Per-team stats are shrunk toward league averages (`predictor/shrinkage.py`). League constants are in `predictor/poisson.py` and `predictor/shrinkage.py`; for La Liga they are measured from ESPN results, and `tests/test_poisson.py` pins them.
+2. Per-team stats are shrunk toward league averages (`predictor/shrinkage.py`). League constants are in `predictor/poisson.py` and `predictor/shrinkage.py`; for La Liga they are measured from ESPN results and for the Premier League from football-data.co.uk results, and `tests/test_poisson.py` pins them.
 3. Poisson / Dixon-Coles gives the scoreline grid and every market probability (`predictor/poisson.py`).
 4. A panel of LLM personas (MiroFish, via Groq) is blended in when `USE_LLM=true`.
 5. The prediction is saved (Postgres, via `DATABASE_URL`). When the match ends, results are synced and every market is settled.
@@ -36,8 +36,8 @@ Confidence (high / medium / low) drops when a team has missing stats; missing da
 
 | Source | What it provides | Key |
 |--------|------------------|-----|
-| football-data.org | Fixtures, standings, results, team form (Serie A, La Liga, Champions, Europa, Super Cup...) | `FOOTBALL_DATA_API_KEY` |
-| ESPN public API | Fixtures/results for ECL, Brasileirao, World Cup; match stats (corners, cards, shots) for all competitions | none |
+| football-data.org | Fixtures, standings, results, team form (Serie A, Premier League, La Liga, Champions, Europa, Super Cup...) | `FOOTBALL_DATA_API_KEY` |
+| ESPN public API | Fixtures/results for ECL and World Cup; match stats (corners, cards, shots) for all competitions | none |
 | The Odds API | Bookmaker odds, value bets, closing-line value | `ODDS_API_KEY` (credit quota at `/api/odds/quota`) |
 | Groq | LLM panel and judge | `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL_NAME` |
 | NewsAPI / GNews | Match news | `NEWS_API_KEY`, `GNEWS_API_KEY` |

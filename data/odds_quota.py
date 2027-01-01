@@ -10,16 +10,20 @@ DATABASE_URL, SQLite locally) and offers:
   - is_blocked(): circuit breaker — after OUT_OF_USAGE_CREDITS, no more calls
     until the monthly reset (ODDS_QUOTA_RESET_DAY, default 1);
   - is_low(): below ODDS_LOW_QUOTA credits, skip optional calls (BTTS);
+  - allows(code): precedence when credits run short (decided 2027-01-01):
+    Serie A, Champions, Premier, Europa, Conference. Each competition may spend
+    only what exceeds the expected need of the ones above it until the reset;
   - summary(): data for GET /api/odds/quota, watched daily by Fedor.
 
-Competitions in ODDS_DISABLED_CODES never request odds (Brazil and World Cup
-qualifiers by default — decided 2026-10-25 to save credits).
+Competitions in ODDS_DISABLED_CODES never request odds (La Liga, Brazil and
+World Cup qualifiers by default, to save credits).
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import sqlite3
 from datetime import date, datetime, timezone
@@ -35,6 +39,12 @@ DISABLED = frozenset(
     for c in os.getenv("ODDS_DISABLED_CODES", "PD,BSA,WCQE,WCQA,WCQC,WCQAS,WCQAF").split(",")
     if c.strip()
 )
+
+# Highest priority first. MONTHLY_NEED is an ESTIMATE of the credits each one
+# uses in a full month (h2h/totals batches + one BTTS call per fixture): revise
+# it against /api/odds/quota after the first months with the Premier League.
+PRIORITY = ("SA", "CL", "PL", "EL", "ECL")
+MONTHLY_NEED = {"SA": 130, "CL": 70, "PL": 130, "EL": 60, "ECL": 40}
 
 
 def _now() -> datetime:
@@ -163,6 +173,30 @@ def is_low() -> bool:
     return remaining is not None and remaining < LOW_QUOTA
 
 
+def _remaining_this_month(state: dict, now: datetime) -> Optional[int]:
+    """Stored credits, or None when they date from before the last reset."""
+    updated = state.get("updated_at")
+    if updated and next_reset(datetime.fromisoformat(updated)) <= now.date():
+        return None
+    return state.get("remaining")
+
+
+def reserve_for(code: str, now: Optional[datetime] = None) -> int:
+    """Credits kept aside for the competitions with higher priority than `code`."""
+    now = now or _now()
+    rank = PRIORITY.index(code) if code in PRIORITY else len(PRIORITY)
+    need = sum(MONTHLY_NEED[c] for c in PRIORITY[:rank])
+    days = (next_reset(now) - now.date()).days
+    return math.ceil(need * min(days, 31) / 31)
+
+
+def allows(code: str, now: Optional[datetime] = None) -> bool:
+    """False when the remaining credits belong to higher-priority competitions."""
+    now = now or _now()
+    remaining = _remaining_this_month(_load(), now)
+    return remaining is None or remaining > reserve_for(code, now)
+
+
 def summary(now: Optional[datetime] = None) -> dict:
     now = now or _now()
     state = _load()
@@ -188,4 +222,6 @@ def summary(now: Optional[datetime] = None) -> dict:
         "daily_allowance": (remaining // days) if remaining is not None else None,
         "low_threshold": LOW_QUOTA,
         "disabled_competitions": sorted(DISABLED),
+        "priority": list(PRIORITY),
+        "paused_by_priority": [c for c in PRIORITY if not allows(c, now)],
     }

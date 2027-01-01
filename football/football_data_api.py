@@ -31,6 +31,7 @@ COMPETITIONS = {
     "SA":    "Serie A",
     "SB":    "Serie B",   # NOT covered by football-data.org: kept for labels only
     "PD":    "La Liga",
+    "PL":    "Premier League",
     "CL":    "Champions League",
     "EL":    "UEFA Europa League",
     "ECL":   "UEFA Conference League",

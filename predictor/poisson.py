@@ -30,6 +30,8 @@ LEAGUE_AVG_XG: dict[str, float] = {
     "PD":    1.62,  # La Liga MEASURED (ESPN, 497 matches Aug 2025-Nov 2026): 1.37 goals/team,
                     # home 1.58 / away 1.16. avg = mean^2/away so an average-vs-average match
                     # reproduces the real means (see test_laliga_average_match).
+    "PL":    1.53,  # Premier League MEASURED (football-data.co.uk, 560 matches Aug 2025-Dec 2026):
+                    # 1.39 goals/team, home 1.52 / away 1.25. Same rule as La Liga: mean^2/away.
     "CL":    1.40,
     "EL":    1.38,  # Europa League: slightly below CL quality
     "ECL":   1.30,
@@ -56,6 +58,7 @@ HOME_ADVANTAGE: dict[str, float] = {
     "SA":    1.08,   # Serie A: strong crowd factor
     "SB":    1.11,   # Serie B: similar to Serie A but slightly lower stakes
     "PD":    1.37,   # La Liga MEASURED home/away goal ratio 1.369 (497 matches, +-0.11)
+    "PL":    1.21,   # Premier League MEASURED home/away goal ratio 1.212 (560 matches)
     "CL":    1.06,   # CL: competitive away sides, historically flatter
     "EL":    1.07,   # Europa League: similar to CL
     "ECL":   1.10,
@@ -366,6 +369,7 @@ LEAGUE_AVG_CORNERS: dict[str, float] = {
     "SA":    10.5,
     "SB":    10.2,
     "PD":     9.7,   # La Liga MEASURED: 9.74 corners/game (ESPN, 497 matches)
+    "PL":     9.9,   # Premier League MEASURED: 9.93 corners/game (560 matches)
     "CL":    10.0,
     "EL":     9.8,
     "ECL":    9.5,
@@ -429,6 +433,7 @@ LEAGUE_AVG_CARDS: dict[str, dict[str, float]] = {
     "SA":    {"yellow": 4.4, "red": 0.16},
     "SB":    {"yellow": 4.8, "red": 0.18},  # Serie B: more physical
     "PD":    {"yellow": 4.3, "red": 0.28},  # La Liga MEASURED (ESPN, 497 matches)
+    "PL":    {"yellow": 3.9, "red": 0.13},  # Premier League MEASURED (560 matches)
     "CL":    {"yellow": 3.6, "red": 0.12},
     "EL":    {"yellow": 3.8, "red": 0.13},
     "ECL":   {"yellow": 4.0, "red": 0.14},
