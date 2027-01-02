@@ -49,6 +49,7 @@ ESPN_LOOKUP_SLUGS: dict[str, str] = {
     "SA":  "ita.1",
     "SB":  "ita.2",
     "PD":  "esp.1",
+    "PL":  "eng.1",
     "CL":  "uefa.champions",
     "USC": "uefa.super_cup",
 }

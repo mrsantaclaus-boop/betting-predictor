@@ -6,6 +6,7 @@ Register at https://the-odds-api.com/#get-access
 
 Fetches live bookmaker odds for:
   - Serie A (soccer_italy_serie_a)
+  - Premier League (soccer_epl)
   - Champions League (soccer_uefa_champions_league)
   - FIFA World Cup (soccer_fifa_world_cup)
   - WCQ Europe (soccer_eu_world_cup_qualification)
@@ -43,6 +44,7 @@ from dotenv import load_dotenv
 
 from data.cache import get_cache, TTL
 from data import odds_quota
+from football.team_names import clubs_conflict
 
 load_dotenv()
 
@@ -54,6 +56,7 @@ SPORT_KEYS = {
     "SA":    "soccer_italy_serie_a",
     "SB":    "soccer_italy_serie_b",
     "PD":    "soccer_spain_la_liga",   # disabled by default in odds_quota (credits)
+    "PL":    "soccer_epl",
     "CL":    "soccer_uefa_champs_league",
     "EL":    "soccer_uefa_europa_league",
     "ECL":   "soccer_uefa_europa_conference_league",
@@ -271,6 +274,10 @@ class OddsAPIClient:
         if odds_quota.is_blocked():
             until = odds_quota.summary().get("exhausted_until")
             return {"error": f"Odds API quota exhausted until {until}", "quota_exhausted": True}
+        code = self._code_for_url(url)
+        if code and not odds_quota.allows(code):
+            return {"error": f"Odds credits reserved for higher-priority competitions ({code} paused)",
+                    "reserved": True}
         elapsed = time.time() - _last_call
         if elapsed < _MIN_INTERVAL:
             time.sleep(_MIN_INTERVAL - elapsed)
@@ -313,15 +320,23 @@ class OddsAPIClient:
             logger.error("Odds API request failed: %s", e)
             return {"error": str(e)}
 
+    @staticmethod
+    def _code_for_url(url: str) -> Optional[str]:
+        sport = url.split("/sports/", 1)[-1].split("/", 1)[0]
+        return next((code for code, key in SPORT_KEYS.items() if key == sport), None)
+
     def _find_event(self, events: list, home_team: str, away_team: str) -> Optional[dict]:
         home_kw = self._keywords(home_team)
         away_kw = self._keywords(away_team)
         for event in events:
             ht = self._keywords(event.get("home_team", ""))
             at = self._keywords(event.get("away_team", ""))
-            if (home_kw & ht) and (away_kw & at):
+            eh, ea = event.get("home_team", ""), event.get("away_team", "")
+            if (home_kw & ht) and (away_kw & at) and not (
+                    clubs_conflict(home_team, eh) or clubs_conflict(away_team, ea)):
                 return event
-            if (home_kw & at) and (away_kw & ht):
+            if (home_kw & at) and (away_kw & ht) and not (
+                    clubs_conflict(home_team, ea) or clubs_conflict(away_team, eh)):
                 return event  # reversed
         return None
 
